@@ -7,6 +7,7 @@ import org.osteopathy.back.entities.Patient
 import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Service
 import java.sql.Timestamp
+import java.time.LocalDateTime
 
 interface PatientService {
     fun createPatient(entityPatient: Patient, tenant: String?): Int
@@ -67,7 +68,13 @@ abstract class AbstractPatientService (
                 it.middleName = rs[ind++] as String?
                 it.phone = rs[ind++] as String?
                 it.birthDate = rs[ind++] as String?
-                it.nextVisit = rs[ind++] as Timestamp?
+                // Hibernate 7 returns timestamp columns of native queries as LocalDateTime
+                it.nextVisit = when (val v = rs[ind++]) {
+                    null -> null
+                    is Timestamp -> v
+                    is LocalDateTime -> Timestamp.valueOf(v)
+                    else -> throw IllegalStateException("unexpected next_visit type ${v.javaClass}")
+                }
 
                 it
             }
